@@ -1,0 +1,25 @@
+#!/bin/sh
+# Dentro de LibilOS: instala la ubicación por GPS y empieza una medición de 15 minutos. No guarda la posición. Uso: gps.sh pone|quita|mide
+set -eu; cd "$(dirname "$0")"
+[ "$(id -u)" = 0 ] || { echo "Ejecútalo con sudo"; exit 1; }
+sha256sum -c --quiet SHA256SUMS || { echo "Archivos dañados: no cambio nada"; exit 1; }
+export DEBIAN_FRONTEND=noninteractive LANG=C.UTF-8
+v() { dpkg-query -W -f '${Version}' "$1" 2>/dev/null; }
+hace() { "$@" > instalar.log 2>&1 || { tail -15 instalar.log; echo "NO SE INSTALÓ BIEN. No reinicies; avísame."; exit 1; }; }
+mide() {
+	systemctl stop libilos-mide-gps.service 2>/dev/null || true; systemctl reset-failed libilos-mide-gps.service 2>/dev/null || true
+	install -d -m755 /run/libilos-gps; install -m755 mide-gps.py /run/libilos-gps/mide-gps.py
+	systemd-run --quiet --collect --unit=libilos-mide-gps --property=TimeoutStopSec=20 python3 /run/libilos-gps/mide-gps.py
+	sleep 8; cat /run/libilos-gps/registro; echo "MIDIENDO 15 minutos. Ya puedes desconectar el cable y salir."
+}
+case "${1:-}" in
+mide) mide; exit 0 ;;
+pone | quita) ;;
+*) echo "Uso: $0 pone|quita|mide"; exit 1 ;;
+esac
+case "$(v libilos-base) $(v libilos-shell) $(v libilos-maps)" in "0.5.0 0.5.3 0.1.0" | "0.5.1 0.5.4 0.1.1") ;; *) echo "Versiones inesperadas: no cambio nada"; exit 1 ;; esac
+if [ "$1" = pone ]; then hace dpkg --force-confold -i nuevo/*.deb
+else hace dpkg --force-downgrade --force-confold -i antes/*.deb; rm -f /etc/geoclue/conf.d/50-libilos-ubicacion.conf; fi
+[ -z "$(dpkg -C)" ] || { dpkg -C; echo "QUEDÓ INCOMPLETO. No reinicies; avísame."; exit 1; }
+sync; echo "libilos-base $(v libilos-base), libilos-shell $(v libilos-shell), libilos-maps $(v libilos-maps)"; echo "LISTO: $1."
+[ "$1" = quita ] || mide
