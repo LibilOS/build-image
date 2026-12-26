@@ -1,0 +1,11 @@
+#!/bin/bash
+# En la máquina virtual: compila rápido, sin empaquetar, para ensayar. Uso: compilar.sh [prueba] kit|apps/clock…
+set -u; O=$HOME/obra/raiz; P=/trabajo/libilos; t=build; [ "$1" = prueba ] && { t=test; shift; }
+C="env LANG=C.UTF-8 CARGO_HOME=/obra/cargo CARGO_TARGET_DIR=/obra/objetivo CARGO_NET_OFFLINE=${CARGO_NET_OFFLINE:-true}"
+for r in "$@"; do
+	if [ "$r" = kit ]; then
+		sudo chroot $O sh -c "mkdir -p /obra/kit; cd /obra/kit; [ -f build.ninja ] || cmake -S $P/libs/ui-kit -B . -G Ninja -DCMAKE_BUILD_TYPE=Release >/dev/null; cmake --build . 2>&1 | tail -25"
+	else
+		sudo chroot $O $C sh -c "cd $P/$r && cargo $t 2>&1 | grep -vE '^ *(Compiling|Downloaded|Downloading|Locking|Updating|Adding|running 0|Doc-tests)' | tail -${LINEAS:-45}"
+	fi
+done

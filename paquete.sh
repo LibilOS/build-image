@@ -14,6 +14,8 @@ else
 	mountpoint -q $O || { echo "Falta entorno.sh"; exit 1; }
 	sudo rm -rf "$O/obra/paquete/$n"; sudo mkdir -p "$O/obra/paquete/$n"
 	sudo cp -r "$L/$r" "$O/obra/paquete/$n/fuente"; sudo rm -rf "$O/obra/paquete/$n/fuente/.git"
+	# Los núcleos usan la biblioteca común en ../../libs/ui-kit
+	sudo mkdir -p "$O/obra/libs/ui-kit"; sudo cp -r "$L/libs/ui-kit/rust" "$O/obra/libs/ui-kit/"
 	sudo chroot $O env LANG=C.UTF-8 CARGO_HOME=/obra/cargo CARGO_TARGET_DIR="/obra/objetivo" CARGO_NET_OFFLINE="${CARGO_NET_OFFLINE:-true}" \
 		sh -c "cd /obra/paquete/$n/fuente && dpkg-buildpackage -b -us -uc" > "$S/$n.log" 2>&1 || { tail -30 "$S/$n.log"; exit 1; }
 	cp "$O/obra/paquete/$n/"*.deb "$S/"

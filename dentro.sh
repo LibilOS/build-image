@@ -1,0 +1,9 @@
+#!/bin/bash
+# Dentro de la raíz de compilación. Cada ensayo usa una carpeta personal nueva.
+export E
+export HOME=$E/casa XDG_RUNTIME_DIR=$E/run LANG=es_MX.UTF-8 XDG_CURRENT_DESKTOP=LibilOS:GNOME QT_QPA_PLATFORM=wayland QT_WAYLAND_DISABLE_WINDOWDECORATION=1
+export WLR_BACKENDS=headless WLR_RENDERER=pixman WLR_LIBINPUT_NO_DEVICES=1 LIBGL_ALWAYS_SOFTWARE=1 TZ=America/Mexico_City
+mkdir -p $HOME $E/fotos; mkdir -m700 -p $XDG_RUNTIME_DIR; cd $HOME
+printf 'output HEADLESS-1 resolution 1080x2160 scale 2.666667\ndefault_border none\nxwayland disable\nexec sh -c "echo $WAYLAND_DISPLAY > '$E'/wl"\n' > $E/sway.conf
+export APP=$1 REPO=$2
+dbus-run-session bash -c 'sway -c $E/sway.conf > $E/sway.log 2>&1 & for i in $(seq 50); do [ -s $E/wl ] && break; sleep .1; done; export WAYLAND_DISPLAY=$(cat $E/wl); cd $E; python3 recorrido.py; s=$?; kill %1; exit $s'
