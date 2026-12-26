@@ -12,10 +12,10 @@ prepara)
 	sudo rm -rf "$R/opt/repo"; sudo cp -r "$L/salida/repo" "$R/opt/repo"; sudo cp -L --remove-destination /etc/resolv.conf "$R/etc/resolv.conf"
 	echo 'deb [trusted=yes] file:/opt/repo ./' | sudo tee "$R/etc/apt/sources.list.d/libilos-local.list" >/dev/null
 	printf '#!/bin/sh\nexit 101\n' | sudo tee "$R/usr/sbin/policy-rc.d" >/dev/null; sudo chmod 755 "$R/usr/sbin/policy-rc.d"
-	sudo chroot "$R" env DEBIAN_FRONTEND=noninteractive LANG=C sh -c "apt-get update -q | tail -1; apt-get install -y -q -o Dpkg::Options::=--force-confnew \$(sed -n 's/^Package: //p' /opt/repo/Packages | grep -vE '^linux|modulos|dkms') wayvnc python3 2>&1 | tail -4; dpkg -C; dpkg-query -W 'libilos-*' | wc -l"
+	sudo chroot "$R" env DEBIAN_FRONTEND=noninteractive LANG=C sh -c "apt-get update -q | tail -1; apt-get install -y -q --reinstall -o Dpkg::Options::=--force-confnew \$(sed -n 's/^Package: //p' /opt/repo/Packages | grep -vE '^linux|modulos|dkms') wayvnc python3 2>&1 | tail -4; dpkg -C; dpkg-query -W 'libilos-*' | wc -l"
 	sudo rm -f "$R/usr/sbin/policy-rc.d"; sudo mkdir -p "$R/etc/systemd/system/libilos-sesion.service.d"
 	# Sin panel ni botones: pantalla virtual con el tamaño del teléfono y mando por red.
-	printf '[Unit]\nConditionPathExists=\nOnFailure=\n[Service]\nTTYPath=\nStandardInput=null\nTTYReset=no\nTTYVHangup=no\nEnvironment=WLR_BACKENDS=headless WLR_LIBINPUT_NO_DEVICES=1 WLR_RENDERER=pixman LIBGL_ALWAYS_SOFTWARE=1 GSK_RENDERER=cairo\nExecStart=\nExecStart=/usr/bin/libilos-compositor -C /etc/libilos/ventana.ini -E /usr/lib/libilos/ventana-sesion\n' | sudo tee "$R/etc/systemd/system/libilos-sesion.service.d/ventana.conf" >/dev/null
+	printf '[Unit]\nConditionPathExists=\nOnFailure=\n[Service]\nTTYPath=\nStandardInput=null\nTTYReset=no\nTTYVHangup=no\nEnvironment=LIBILOS_VENTANA=1 WLR_BACKENDS=headless WLR_LIBINPUT_NO_DEVICES=1 WLR_RENDERER=pixman LIBGL_ALWAYS_SOFTWARE=1 GSK_RENDERER=cairo\nExecStart=\nExecStart=/usr/bin/libilos-compositor -C /etc/libilos/ventana.ini -E /usr/lib/libilos/ventana-sesion\n' | sudo tee "$R/etc/systemd/system/libilos-sesion.service.d/ventana.conf" >/dev/null
 	printf '[core]\nxwayland=false\n[output:HEADLESS-1]\nmode = 1080x2400\nscale = 2.75\n' | sudo tee "$R/etc/libilos/ventana.ini" >/dev/null
 	printf '#!/bin/sh\n(sleep 1.5; exec wayvnc -u /zocalo/vnc) &\nexec /usr/lib/libilos/sesion\n' | sudo tee "$R/usr/lib/libilos/ventana-sesion" >/dev/null; sudo chmod 755 "$R/usr/lib/libilos/ventana-sesion"; sudo mkdir -p "$R/zocalo" ;;
 abre)
