@@ -1,0 +1,12 @@
+firmware/
+salida/
+imagen/actualizacion/
+equipo/
+*.tar
+*.tar.gz
+*.zst
+*.img
+initrd
+vmlinuz
+*.dtb
+.DS_Store

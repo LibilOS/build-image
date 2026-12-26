@@ -1,0 +1,19 @@
+#!/bin/sh
+# Provisional: con Linux 7.3 el primer encendido del panel lo deja negro; el segundo funciona.
+# Guarda el estado interno antes y después para localizar la causa. Quitar al corregir el kernel.
+L=/var/log/libilos-pantalla; D=/sys/kernel/debug
+foto() {
+	mkdir -p $L/$1
+	cat $D/dri/0/state > $L/$1/estado 2>/dev/null
+	timeout 5 cat $D/dri/0/kms > $L/$1/registros 2>/dev/null
+	cat $D/clk/clk_summary > $L/$1/relojes 2>/dev/null
+	cat $D/regulator/regulator_summary > $L/$1/reguladores 2>/dev/null
+	cat $D/gpio > $L/$1/gpio 2>/dev/null
+}
+i=0; while [ ! -e /dev/fb0 ] && [ $i -lt 50 ]; do sleep 0.2; i=$((i+1)); done
+[ -e /dev/fb0 ] || exit 0
+rm -rf $L; ls $D/dri > /dev/null 2>&1; foto antes
+# Con el reinicio del bloque de pantalla en el kernel ya no hace falta
+[ -e /proc/device-tree/soc@0/display-subsystem@ae00000/resets ] && { chmod -R a+rX $L; exit 0; }
+/usr/lib/libilos/reencender-pantalla
+foto despues; ls $D/dri/0 > $L/lista 2>/dev/null; chmod -R a+rX $L

@@ -1,0 +1,22 @@
+#!/bin/bash
+# En la máquina virtual: construye el paquete .deb de un repositorio y lo deja en salida/.
+# Uso: paquete.sh system/shell    Requiere entorno.sh.
+set -euo pipefail
+L=$(cd "$(dirname "$0")/../.." && pwd); r=$1; n=$(basename "$r"); O=~/obra/raiz; S=$L/salida; mkdir -p "$S"
+[ -f "$L/$r/debian/control" ] || { echo "$r no genera paquete"; exit 1; }
+if grep -q '^Section: kernel' "$L/$r/debian/control"; then
+	# Los módulos usan la fuente del kernel, que está fuera de la raíz de compilación
+	T=$(mktemp -d); cp -r "$L/$r" "$T/$n"; cd "$T/$n"
+	export KERNEL_SRC=${KERNEL_SRC:-$HOME/k73/linux} KERNEL_OUT=${KERNEL_OUT:-$HOME/k73/out}
+	dpkg-buildpackage -b -us -uc > "$S/$n.log" 2>&1 || { tail -30 "$S/$n.log"; exit 1; }
+	mv "$T"/*.deb "$S/"; rm -rf "$T"
+else
+	mountpoint -q $O || { echo "Falta entorno.sh"; exit 1; }
+	sudo rm -rf "$O/obra/paquete/$n"; sudo mkdir -p "$O/obra/paquete/$n"
+	sudo cp -r "$L/$r" "$O/obra/paquete/$n/fuente"; sudo rm -rf "$O/obra/paquete/$n/fuente/.git"
+	sudo chroot $O env LANG=C.UTF-8 CARGO_HOME=/obra/cargo CARGO_TARGET_DIR="/obra/objetivo" CARGO_NET_OFFLINE="${CARGO_NET_OFFLINE:-true}" \
+		sh -c "cd /obra/paquete/$n/fuente && dpkg-buildpackage -b -us -uc" > "$S/$n.log" 2>&1 || { tail -30 "$S/$n.log"; exit 1; }
+	cp "$O/obra/paquete/$n/"*.deb "$S/"
+fi
+grep -E "^test result" "$S/$n.log" || true
+echo "LISTO $r"

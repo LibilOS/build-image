@@ -1,0 +1,14 @@
+[Unit]
+Description=Reencendido de la pantalla de LibilOS
+After=systemd-udevd.service sys-kernel-debug.mount
+Wants=sys-kernel-debug.mount
+Before=getty@tty1.service
+
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+ExecStart=/usr/lib/libilos/pantalla
+TimeoutStartSec=30
+
+[Install]
+WantedBy=multi-user.target
