@@ -54,6 +54,7 @@ def sistema():
     for f in glob.glob('/trabajo/libilos/apps/*/datos/*.desktop'): shutil.copy(f, E + '/datos/applications/')
     b = E + '/bin/libilos-app'; open(b, 'w').write('#!/bin/bash\nn=$(basename "$1"); d=/trabajo/libilos/apps/$n; shift\nk=$(python3 -c "import json,os;print(os.path.basename(json.load(open(\'$d/app.json\')).get(\'nucleo\',\'\')))"); [ -n "$k" ] && export LIBILOS_NUCLEO=' + OBJ + '$k\nunset LIBILOS_PRUEBA; exec /obra/kit/libilos-app "$d" "$@"\n'); os.chmod(b, 0o755)
     os.environ.update(PATH=E + '/bin:' + os.environ['PATH'], XDG_DATA_DIRS=E + '/datos', LIBILOS_BASE='debian', LIBILOS_BLOQUEO='1', STATE_DIRECTORY=E + '/clave', LIBILOS_CLAVE_ZOCALO=E + '/clave/zocalo')
+    C = os.path.expanduser('~/.config/libilos/shell.json'); os.makedirs(os.path.dirname(C), exist_ok=True); os.path.exists(C) or json.dump({} if os.environ.get('LIBILOS_NUEVO') else {'iniciado': 'si'}, open(C, 'w'))
     os.makedirs(E + '/clave', exist_ok=True); subprocess.Popen([OBJ + 'libilos-clave'], stdout=open(E + '/app.log', 'a'), stderr=subprocess.STDOUT); time.sleep(.6)
 def cerrar():
     p.terminate()
