@@ -28,6 +28,9 @@ abre)
 	sudo systemd-run --unit=$N --collect -p Delegate=yes systemd-nspawn --quiet --keep-unit --boot --machine=$N --directory="$R" --network-veth --bind="$S:/zocalo" --capability=CAP_NET_ADMIN >/dev/null
 	pgrep -f 'websockify.*6080' >/dev/null || (setsid nohup websockify --web /usr/share/novnc --unix-target="$S/vnc" 127.0.0.1:6080 >/tmp/ventana-web.log 2>&1 </dev/null &)
 	for i in $(seq 40); do [ -S "$S/vnc" ] && break; sleep 1; done; sudo chmod 666 "$S/vnc" 2>/dev/null || { echo "No apareció la pantalla"; exit 1; }
+	# El contenedor tapa partes de /proc y el kernel impide así que el Navegador aísle sus páginas (bwrap).
+	# Basta con que exista un /proc completo; queda en una carpeta que solo abre root.
+	sudo systemd-run --quiet --wait --pipe --machine=$N -- sh -c 'mkdir -p -m 700 /run/proc-entero/p && chmod 700 /run/proc-entero && mount -t proc -o nosuid,nodev,noexec proc /run/proc-entero/p' || echo "Aviso: el Navegador no podrá abrir páginas"
 	echo "LISTA: http://localhost:6080/vnc.html?autoconnect=1&resize=scale" ;;
 nueva)
 	# Como recién comprado: borra solo los datos de la ventana (PIN, cuentas, archivos de prueba).
