@@ -19,7 +19,7 @@ prepara)
 	# Sin panel ni botones: pantalla virtual con el tamaño del teléfono y mando por red.
 	printf '[Unit]\nConditionPathExists=\nOnFailure=\n[Service]\nTTYPath=\nStandardInput=null\nTTYReset=no\nTTYVHangup=no\nEnvironment=LIBILOS_VENTANA=1 WLR_BACKENDS=headless WLR_LIBINPUT_NO_DEVICES=1 WLR_RENDERER=pixman LIBGL_ALWAYS_SOFTWARE=1 GSK_RENDERER=cairo\nExecStart=\nExecStart=/usr/bin/libilos-compositor -C /etc/libilos/ventana.ini -E /usr/lib/libilos/ventana-sesion\n' | sudo tee "$R/etc/systemd/system/libilos-sesion.service.d/ventana.conf" >/dev/null
 	printf '[core]\nxwayland=false\n[output:HEADLESS-1]\nmode = 1080x2400\nscale = 2.75\n' | sudo tee "$R/etc/libilos/ventana.ini" >/dev/null
-	printf '#!/bin/sh\n(sleep 1.5; exec wayvnc -u /zocalo/vnc) &\nexec /usr/lib/libilos/sesion\n' | sudo tee "$R/usr/lib/libilos/ventana-sesion" >/dev/null; sudo chmod 755 "$R/usr/lib/libilos/ventana-sesion"; sudo mkdir -p "$R/zocalo" ;;
+	printf '#!/bin/sh\n(umask 0; sleep 1.5; exec wayvnc -u /zocalo/vnc) &\nexec /usr/lib/libilos/sesion\n' | sudo tee "$R/usr/lib/libilos/ventana-sesion" >/dev/null; sudo chmod 755 "$R/usr/lib/libilos/ventana-sesion"; sudo mkdir -p "$R/zocalo" ;;
 abre)
 	monta; sudo machinectl show $N >/dev/null 2>&1 && { echo "Ya está abierta"; exit 0; }; sudo rm -f "$S/vnc"; sudo chmod 777 "$S"
 	sudo systemd-run --unit=$N --collect -p Delegate=yes systemd-nspawn --quiet --keep-unit --boot --machine=$N --directory="$R" --network-veth --bind="$S:/zocalo" --capability=CAP_NET_ADMIN >/dev/null
