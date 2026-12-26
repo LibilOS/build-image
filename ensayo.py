@@ -84,6 +84,6 @@ def cerrada(): return p.poll()
 def fin():
     try: cerrar()
     except Exception: pass
-    l = [x for x in open(E + '/app.log') if x.strip() and not any(k in x for k in ('XDG_', 'propagateSizeHints', 'Could not register app ID', 'qt.qpa', 'libva', 'MESA', 'vulkan', 'dconf'))]
+    l = [x for x in open(E + '/app.log') if x.strip() and not any(k in x for k in ('XDG_', 'propagateSizeHints', 'Could not register app ID', 'qt.qpa', 'libva', 'MESA', 'vulkan', 'dconf', 'qt.multimedia', 'mp3float', 'device pixel ratio'))]
     for x in list(dict.fromkeys(x[:220] for x in l))[:15]: print('  registro:', x.rstrip())
     print(f'{os.environ["APP"]}: {"BIEN" if not fallos else str(len(fallos)) + " FALLOS"}'); sys.exit(1 if fallos else 0)
