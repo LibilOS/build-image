@@ -7,10 +7,13 @@ export DEBIAN_FRONTEND=noninteractive LANG=C.UTF-8
 v() { dpkg-query -W -f '${Version}' "$1" 2>/dev/null; }
 hace() { "$@" > instalar.log 2>&1 || { tail -15 instalar.log; echo "NO SE INSTALÓ BIEN. No reinicies; avísame."; exit 1; }; }
 mide() {
-	systemctl stop libilos-mide-gps.service 2>/dev/null || true; systemctl reset-failed libilos-mide-gps.service 2>/dev/null || true
+	rm -f registro /run/libilos-gps/registro; systemctl stop libilos-mide-gps.service 2>/dev/null || true; systemctl reset-failed libilos-mide-gps.service 2>/dev/null || true
 	install -d -m755 /run/libilos-gps; install -m755 mide-gps.py /run/libilos-gps/mide-gps.py
 	systemd-run --quiet --collect --unit=libilos-mide-gps --property=TimeoutStopSec=20 python3 /run/libilos-gps/mide-gps.py
-	sleep 8; cat /run/libilos-gps/registro; echo "MIDIENDO 15 minutos. Ya puedes desconectar el cable y salir."
+	echo "Encendiendo el GPS; puede tardar un minuto..."
+	i=0; while [ $i -lt 100 ] && ! grep -qE "GPS ENCENDIDO|GPS apagado" registro 2>/dev/null; do sleep 1; i=$((i + 1)); cp /run/libilos-gps/registro registro 2>/dev/null || true; done
+	cat registro
+	if grep -q "GPS ENCENDIDO" registro; then echo "MIDIENDO 15 minutos. Ya puedes desconectar el cable y salir."; else echo "EL GPS NO ENCENDIÓ. No hace falta salir; avísame."; fi
 }
 case "${1:-}" in
 mide) mide; exit 0 ;;

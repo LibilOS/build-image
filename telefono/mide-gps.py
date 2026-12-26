@@ -20,12 +20,34 @@ def lee(t):
             fijo = c[5] not in ("", "0"); usa = int(c[6] or 0); hdop = c[7] or None
     return ven, sn, usa, fijo, hdop
 def fin(*_): raise SystemExit
+def qmi(*a):
+    try: r = subprocess.run(["qmicli", "-d", "qrtr://0", *a], capture_output=True, text=True, timeout=20)
+    except subprocess.TimeoutExpired: return "sin respuesta"
+    return " ".join((r.stdout + r.stderr).split())[:260]
+def solo_en_memoria():
+    """El módem guarda el bloqueo en su almacén. Solo se toca si rmtfs corre con -r, que no escribe en las particiones."""
+    for p in filter(str.isdigit, os.listdir("/proc")):
+        try: c = open(f"/proc/{p}/cmdline").read().split("\0")
+        except OSError: continue
+        if os.path.basename(c[0]) == "rmtfs": return "-r" in c
+    return False
+def enciende():
+    c, m = mm("--location-enable-gps-nmea"); nota("encender: " + m)
+    return not c
+def desbloquea():
+    """El módem rechaza el GPS si Android dejó bloqueado su motor. Dura hasta reiniciar."""
+    for q in ("engine-lock", "operation-mode", "nmea-types"): nota(f"{q}: " + qmi("--loc-get-" + q))
+    if not solo_en_memoria(): nota("rmtfs escribiría en las particiones del módem: no toco nada"); return False
+    nota("quitar bloqueo: " + qmi("--loc-set-engine-lock=none")); nota("engine-lock: " + qmi("--loc-get-engine-lock"))
+    if enciende(): return True
+    nota("modo autónomo: " + qmi("--loc-set-operation-mode=standalone")); return enciende()
 def main():
     signal.signal(signal.SIGTERM, fin); open(R, "w").close(); os.chmod(R, 0o644)
     antes = mm("--location-status")[1]; ritmo = re.search(r"refresh rate: (\d+)", antes); primero = None; ultimo = ""
     try:
-        nota("ritmo: %s" % (mm("--location-set-gps-refresh-rate=1")[1] or "?")); c, m = mm("--location-enable-gps-nmea"); nota("encender: " + m)
-        if c: return
+        nota("ritmo: %s" % (mm("--location-set-gps-refresh-rate=1")[1] or "?"))
+        if not enciende() and not desbloquea(): nota("RECHAZADO"); return
+        nota("GPS ENCENDIDO")
         while time.monotonic() - t0 < DURA:
             c, m = mm("--location-get")
             if c: nota("no responde: " + m[:160]); time.sleep(5); continue
@@ -39,5 +61,5 @@ def main():
     finally:
         mm("--location-disable-gps-nmea"); mm("--location-set-gps-refresh-rate=" + (ritmo.group(1) if ritmo else "30"))
         nota("GPS apagado. " + ("Con posición." if primero is not None else "Sin posición."))
-        if primero is None: aviso("Terminó sin encontrar la posición.")
+        if primero is None and time.monotonic() - t0 > 120: aviso("Terminó sin encontrar la posición.")
 if __name__ == "__main__": main()
