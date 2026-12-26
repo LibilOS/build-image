@@ -4,14 +4,49 @@ E = os.environ['E']; OBJ = '/obra/objetivo/' + os.environ.get('PERFIL', 'debug')
 CFG = os.path.expanduser('~/.config/libilos/shell.json')
 def abrir(*args, env=None, espera=2.0):
     global p, reg
-    e = dict(os.environ, LIBILOS_PRUEBA=Z, **(env or {})); f = E + '/app/app.json'; n = json.load(open(f)).get('nucleo', '') if os.path.exists(f) else ''
+    e = dict(os.environ, LIBILOS_PRUEBA=Z, **(env or {})); f = E + '/app/app.json'; a = json.load(open(f)) if os.path.exists(f) else {}; n = a.get('nucleo', ''); nativa(a.get('binario'))
     if n: e['LIBILOS_NUCLEO'] = OBJ + os.path.basename(n)
     if os.path.exists(Z): os.remove(Z)
-    reg = open(E + '/app.log', 'a'); p = subprocess.Popen(['/obra/kit/libilos-app', E + '/app', *args] if os.path.exists(f) else ['/obra/shell/libilos-shell', *args], env=e, stderr=reg, stdout=reg)
+    reg = open(E + '/app.log', 'a'); p = subprocess.Popen([OBJ + os.path.basename(a['binario']), *args] if a.get('binario') else ['/obra/kit/libilos-app', E + '/app', *args] if os.path.exists(f) else ['/obra/shell/libilos-shell', *args], env=e, stderr=reg, stdout=reg)
     for _ in range(80):
         if os.path.exists(Z) or p.poll() is not None: break
         time.sleep(.1)
     time.sleep(espera)
+class Raton:
+    """Ratón virtual (wlr-virtual-pointer), hablado directamente sobre el zócalo de Wayland."""
+    def __init__(s, ancho=405, alto=810):
+        import struct; s.st = struct; s.t = (ancho, alto); s.c = socket.socket(socket.AF_UNIX); s.c.connect(os.environ['XDG_RUNTIME_DIR'] + '/' + os.environ['WAYLAND_DISPLAY']); s.c.settimeout(3)
+        s.m(1, 1, 2); s.m(1, 0, 3); b = b''; n = None
+        while True:
+            b += s.c.recv(65536)
+            while len(b) >= 8:
+                o, x = struct.unpack_from('=II', b); z = x >> 16
+                if len(b) < z: break
+                q, b = b[8:z], b[z:]
+                if o == 2 and b'zwlr_virtual_pointer_manager_v1' in q: n = struct.unpack_from('=I', q)[0]
+                if o == 3:
+                    i = b'zwlr_virtual_pointer_manager_v1\0'; s.c.sendall(struct.pack('=IIII', 2, (8 + 4 + 4 + len(i) + 8) << 16, n, len(i)) + i + struct.pack('=II', 1, 4)); s.m(4, 0, 0, 5); time.sleep(.2); return
+    def m(s, o, k, *a): s.c.sendall(s.st.pack('=II%dI' % len(a), o, (8 + 4 * len(a)) << 16 | k, *a))
+    def ya(s): return int(time.monotonic() * 1000) & 0xffffffff
+    def ir(s, x, y): s.m(5, 1, s.ya(), int(x), int(y), *s.t); s.m(5, 4)
+    def boton(s, v): s.m(5, 2, s.ya(), 272, v); s.m(5, 4)
+def nativa(b):
+    """Las apps con su propio binario (GTK) reciben el ratón y el teclado del compositor."""
+    if not b: return
+    import glob; os.environ['SWAYSOCK'] = glob.glob(os.environ['XDG_RUNTIME_DIR'] + '/sway-ipc.*')[0]; g = globals(); f = os.path.expanduser('~/.local/share/fonts')
+    if not os.path.exists(f): os.makedirs(os.path.dirname(f), exist_ok=True); os.symlink('/usr/share/libilos/kit/fuentes', f)
+    r = Raton()
+    def raton(x, y, ms=40): r.ir(x, y); time.sleep(.05); r.boton(1); time.sleep(ms / 1000); r.boton(0)
+    def toca(t, n=None, fin=40, e=.45):
+        for _ in range(15):
+            l = pide(lee=True).get('puntos', []); q = [x for x in l if x[0].lower() == t.lower()] or [x for x in l if t.lower() in x[0].lower()]
+            if q: break
+            time.sleep(.2)
+        else: fallos.append(f'toca: no está «{t}»'); print('  FALLA', fallos[-1], [x[0] for x in l][:30]); return
+        raton(*q[n if n is not None else -1][1:], fin); time.sleep(e)
+    def escribe(t, e=.35): subprocess.run(['wtype', '-s', '120', '-k', 'Shift_L', '-s', '60', '-d', '8', t]); time.sleep(e)
+    def tecla(t, e=.3): subprocess.run(['wtype', '-k', t]); time.sleep(e)
+    g.update(toca=toca, escribe=escribe, tecla=tecla, punto=lambda x, y, e=.4: (raton(x, y), time.sleep(e)), nativas=dict(toca=toca, escribe=escribe, tecla=tecla))
 def sistema():
     """Deja a la vista de la Shell las apps del repositorio, sin instalarlas."""
     import glob, shutil
