@@ -49,7 +49,7 @@ vuelve)
 	timeout 25 systemctl start $S || true
 	bien=0; for i in 1 2 3 4 5 6 7 8 9 10; do sleep 1; if pgrep -x phoc > /dev/null && pgrep -x libilos-shell > /dev/null; then bien=1; else bien=0; fi; done
 	d=$(cat $F/desde 2>/dev/null || echo 0)
-	{ echo "fin $(date) bien=$bien"; journalctl -u $S --since "@$d" --no-pager -o short-precise; echo ==== kernel; journalctl -k --since "@$d" --no-pager -o short-precise; } > $F/registro.txt 2>&1 || true
+	{ echo "fin $(date) bien=$bien"; journalctl -u $S --since "@$d" --no-pager -o short-precise; echo ==== compositor; journalctl _COMM=libilos-composi --since "@$d" --no-pager -o short-precise; echo ==== kernel; journalctl -k --since "@$d" --no-pager -o short-precise; } > $F/registro.txt 2>&1 || true
 	cp $F/registro.txt /home/libil/compositor/registro.txt 2>/dev/null && chown libil: /home/libil/compositor/registro.txt || true
 	sync
 	if [ $bien = 1 ]; then echo "LISTO: phoc otra vez."; systemctl stop $T.timer 2>/dev/null || true
