@@ -1,5 +1,5 @@
 // Prueba de captura de LibilOS: enlaza sensor -> csiphy -> csid -> vfe, toma unos cuadros y mide el último.
-// Uso: fotocam SENSOR CSIPHY [salida.bmp] [ganancia]
+// Uso: fotocam SENSOR CSIPHY [salida.bmp] [ganancia] [ancho alto]
 #include <errno.h>
 #include <fcntl.h>
 #include <glob.h>
@@ -57,7 +57,7 @@ static void formato(int fd, int pad, struct v4l2_mbus_framefmt *f, const char *n
 	}
 }
 int main(int c, char **v) {
-	if (c < 3) { fprintf(stderr, "Uso: %s SENSOR CSIPHY [salida.bmp] [ganancia]\n", v[0]); return 2; }
+	if (c < 3) { fprintf(stderr, "Uso: %s SENSOR CSIPHY [salida.bmp] [ganancia] [ancho alto]\n", v[0]); return 2; }
 	setvbuf(stdout, NULL, _IOLBF, 0);
 	glob_t g; struct media_device_info mi;
 	if (!glob("/dev/media*", 0, NULL, &g)) for (size_t i = 0; i < g.gl_pathc; i++) {
@@ -86,6 +86,7 @@ int main(int c, char **v) {
 	int fs = abre(es), fp = abre(ep), fc = abre(ec), fv = abre(ev), fd = abre(ed);
 	struct v4l2_subdev_format sf = { .which = V4L2_SUBDEV_FORMAT_ACTIVE };
 	if (pide(fs, VIDIOC_SUBDEV_G_FMT, &sf)) muere("formato del sensor");
+	if (c > 6) { sf.format.width = atoi(v[5]); sf.format.height = atoi(v[6]); if (pide(fs, VIDIOC_SUBDEV_S_FMT, &sf)) muere("tamaño del sensor"); }
 	struct v4l2_mbus_framefmt *f = &sf.format; f->field = V4L2_FIELD_NONE;
 	uint32_t W = f->width, H = f->height, px = 0; int rx, ry; // rx, ry: dónde cae el rojo
 	switch (f->code) {
@@ -136,7 +137,7 @@ int main(int c, char **v) {
 	uint32_t lo = 0, hi = 255; uint64_t a = 0; while (lo < 255 && (a += h[lo]) < n / 200) lo++; a = 0; while (hi > lo + 1 && (a += h[hi]) < n / 200) hi--;
 	int niv = 0; for (int i = 0; i < 256; i++) niv += h[i] > 0;
 	printf("brillo medio %.1f, rango %u-%u, niveles %d, cambio entre vecinos %.2f, ceros %.1f %%\n", (double)s / n, lo, hi, niv, (double)dif / n, 100.0 * h[0] / n);
-	if (c > 3) {
+	if (c > 3 && *v[3]) {
 		// Media resolución: cada grupo de 2x2 da un punto en color
 		uint32_t w = W / 2, al = H / 2, fila = (w * 3 + 3) & ~3u, total = 54 + fila * al; uint8_t *o = calloc(1, total); if (!o) return 1;
 		double sc[3] = { 0 }; for (uint32_t y = 0; y < al; y++) for (uint32_t x = 0; x < w; x++) {
