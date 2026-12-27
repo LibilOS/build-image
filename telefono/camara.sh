@@ -12,12 +12,14 @@ desde=$(date +%s)
 guarda() { { echo ==== kernel; journalctl -k --since "@$desde" --no-pager -o short-precise; } >> $R 2>&1 || true; chown $U: $R; sync; }
 date > $R; sync
 if grep -q '^qcom_camss ' /proc/modules; then
-	[ "$(cat /sys/module/qcom_camss/srcversion)" = "$(modinfo -F srcversion ./qcom-camss.ko)" ] || { echo "Sigue cargada la versión anterior. Reinicia el teléfono y repite."; exit 1; }
+	cmp -s SHA256SUMS /run/libilos-camara || { echo "Sigue cargada la versión anterior. Reinicia el teléfono y repite."; exit 1; }
 	echo "El módulo ya está cargado: repito la captura." | tee -a $R
 else
 	modprobe -a videobuf2-dma-sg videobuf2-v4l2 v4l2-async v4l2-fwnode
+	rm -f /run/libilos-camara
 	echo "Cargo el módulo de captura..." | tee -a $R; sync
 	{ grep -q "^camara_bus " /proc/modules || insmod ./camara_bus.ko; } && insmod ./qcom-camss.ko || { guarda; echo "NO CARGÓ. Avísame y leo el registro."; exit 1; }
+	cp SHA256SUMS /run/libilos-camara
 fi
 i=0; while [ $i -lt 10 ] && ! ls /dev/media* > /dev/null 2>&1; do sleep 1; i=$((i + 1)); done
 ls /dev/media* > /dev/null 2>&1 || { guarda; echo "CARGÓ, pero no aparece la cámara. Avísame y leo el registro."; exit 1; }
