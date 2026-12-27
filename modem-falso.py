@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """ModemManager de mentira para ensayar sin teléfono: llamadas, SMS, señal y SIM. Usa el bus de la sesión.
 Órdenes por D-Bus en org.libilos.ModemFalso: Entra(numero), Contesta(), Cuelga(), Recibe(numero, texto)."""
-import dbus, dbus.service, datetime
+import dbus, dbus.service, datetime, sys
 from dbus.mainloop.glib import DBusGMainLoop
 from gi.repository import GLib
 MM = 'org.freedesktop.ModemManager1'; R = '/org/freedesktop/ModemManager1'; M = MM + '.Modem'
@@ -64,10 +64,27 @@ class Modem(Cosa):
     def Cuelga(self): [l.e(7) for l in self.vivas()]
     @dbus.service.method('org.libilos.ModemFalso', in_signature='ss')
     def Recibe(self, num, texto): self.Added(Sms(num, texto, 3, 1).ruta, True)
+    @dbus.service.method(M+'.Modem3gpp', out_signature='aa{sv}', async_callbacks=('listo', 'mal'))
+    def Scan(self, listo, mal):
+        r = lambda c, l, e, t: dbus.Dictionary({'operator-code': c, 'operator-long': l, 'status': dbus.UInt32(e), 'access-technology': dbus.UInt32(t)}, signature='sv')
+        GLib.timeout_add(1500, lambda: listo([r('00103', 'Cerrada', 3, 1 << 14), r('00101', 'Ensayo', 2, 1 << 14), r('00102', 'Vecina', 1, 1 << 14), r('00102', 'Vecina', 1, 1 << 5), r('00104', 'Falla', 1, 2)]))
+    @dbus.service.method(M+'.Modem3gpp', in_signature='s')
+    def Register(self, c):
+        print('registra', c or 'auto', flush=True)
+        if c == '00104': raise dbus.DBusException('no', name=MM+'.Error.MobileEquipment.NetworkNotAllowed')
+        self.pon(M+'.Modem3gpp', 'OperatorCode', str(c) or '00101'); self.pon(M+'.Modem3gpp', 'OperatorName', 'Vecina' if c else 'Ensayo')
+    @dbus.service.method(M, in_signature='u')
+    def SetPrimarySimSlot(self, x): print('ranura', x, flush=True); self.pon(M, 'PrimarySimSlot', x); self.pon(M, 'Sim', dbus.ObjectPath(self.p[M]['SimSlots'][x - 1]))
+    @dbus.service.method(M, in_signature='(uu)')
+    def SetCurrentModes(self, x): print('modos', int(x[0]), int(x[1]), flush=True); self.pon(M, 'CurrentModes', dbus.Struct(x, signature='uu'))
     @dbus.service.method(M, in_signature='b')
     def Enable(self, si): self.pon(M, 'State', dbus.Int32(8 if si else 3))
 raiz = Raiz(bus, R)
 modem = Modem(R + '/Modem/0', {M: {'State': dbus.Int32(8), 'SignalQuality': dbus.Struct((dbus.UInt32(72), True), signature='ub'), 'AccessTechnologies': dbus.UInt32(1 << 14), 'Model': 'Módem de ensayo', 'Manufacturer': 'LibilOS', 'Revision': '1', 'EquipmentIdentifier': '000000000000000', 'OwnNumbers': dbus.Array(['+525500000000'], signature='s'), 'Sim': dbus.ObjectPath(R + '/SIM/0'), 'PrimarySimSlot': dbus.UInt32(1), 'SimSlots': dbus.Array([R + '/SIM/0', '/'], signature='o')},
     M+'.Modem3gpp': {'OperatorName': 'Ensayo', 'OperatorCode': '00101', 'RegistrationState': dbus.UInt32(1), 'Imei': '000000000000000'}, M+'.Voice': {}, M+'.Messaging': {'SupportedStorages': dbus.Array([], signature='u')}})
 Cosa(R + '/SIM/0', {MM+'.Sim': {'SimIdentifier': '0000000000000000000', 'OperatorName': 'Ensayo', 'Imsi': '001010000000000', 'Active': True}})
+u = dbus.UInt32; modem.p[M].update({'SupportedModes': dbus.Array([dbus.Struct((u(a), u(b)), signature='uu') for a, b in ((16, 0), (24, 16), (24, 8), (28, 8), (28, 16), (28, 4))], signature='(uu)'), 'CurrentModes': dbus.Struct((u(28), u(16)), signature='uu'), 'Bearers': dbus.Array([R + '/Bearer/1', R + '/Bearer/2'], signature='o')})
+for i, (a, d) in enumerate((('ims', '10.0.0.2'), ('internet.ensayo', '10.20.30.40')), 1): Cosa(R + '/Bearer/%d' % i, {MM+'.Bearer': {'Connected': True, 'Interface': 'x%d' % i, 'Properties': dbus.Dictionary({'apn': a}, signature='sv'), 'Ip4Config': dbus.Dictionary({'address': d}, signature='sv')}})
+if 'dos' in sys.argv: Cosa(R + '/SIM/1', {MM+'.Sim': {'SimIdentifier': '1', 'OperatorName': 'Segunda', 'Imsi': '001020000000000', 'Active': False}}); modem.p[M]['SimSlots'] = dbus.Array([R + '/SIM/0', R + '/SIM/1'], signature='o')
+if 'error' in sys.argv: modem.p[M]['PrimarySimSlot'] = u(2)
 GLib.MainLoop().run()
