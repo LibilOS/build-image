@@ -1,5 +1,5 @@
 #!/bin/sh
-# Dentro de LibilOS: prueba la captura de cámara. No instala nada: el módulo se carga en memoria y un reinicio lo quita.
+# Dentro de LibilOS: prueba la captura de cámara. No instala nada: los módulos se cargan en memoria y un reinicio los quita.
 # Las fotos se quedan en Imágenes/prueba-camara; el registro solo lleva números. Uso: camara.sh prueba
 set -eu; cd "$(dirname "$0")"
 [ "${1:-}" = prueba ] || { echo "Uso: $0 prueba"; exit 1; }
@@ -11,11 +11,13 @@ U=libil; F=/home/$U/Imágenes/prueba-camara; R=registro.txt; T=$(mktemp -d); tra
 desde=$(date +%s)
 guarda() { { echo ==== kernel; journalctl -k --since "@$desde" --no-pager -o short-precise; } >> $R 2>&1 || true; chown $U: $R; sync; }
 date > $R; sync
-if grep -q '^qcom_camss ' /proc/modules; then echo "El módulo ya está cargado: repito la captura." | tee -a $R
+if grep -q '^qcom_camss ' /proc/modules; then
+	[ "$(cat /sys/module/qcom_camss/srcversion)" = "$(modinfo -F srcversion ./qcom-camss.ko)" ] || { echo "Sigue cargada la versión anterior. Reinicia el teléfono y repite."; exit 1; }
+	echo "El módulo ya está cargado: repito la captura." | tee -a $R
 else
 	modprobe -a videobuf2-dma-sg videobuf2-v4l2 v4l2-async v4l2-fwnode
 	echo "Cargo el módulo de captura..." | tee -a $R; sync
-	insmod ./qcom-camss.ko || { guarda; echo "NO CARGÓ. Avísame y leo el registro."; exit 1; }
+	{ grep -q "^camara_bus " /proc/modules || insmod ./camara_bus.ko; } && insmod ./qcom-camss.ko || { guarda; echo "NO CARGÓ. Avísame y leo el registro."; exit 1; }
 fi
 i=0; while [ $i -lt 10 ] && ! ls /dev/media* > /dev/null 2>&1; do sleep 1; i=$((i + 1)); done
 ls /dev/media* > /dev/null 2>&1 || { guarda; echo "CARGÓ, pero no aparece la cámara. Avísame y leo el registro."; exit 1; }
