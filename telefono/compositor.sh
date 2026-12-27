@@ -9,6 +9,7 @@ case "${1:-}" in
 prueba)
 	m=${2:-10}; case "$m" in [1-9] | [1-5][0-9]) ;; *) echo "Minutos: de 1 a 59"; exit 1 ;; esac
 	sha256sum -c --quiet SHA256SUMS || { echo "Archivos dañados: no cambio nada"; exit 1; }
+	[ ! -e /usr/lib/libilos/compositor ] || { echo "El compositor propio ya es el fijo: no hace falta la prueba"; exit 1; }
 	[ ! -e "$R" ] || { echo "Ya hay una prueba en marcha. Para terminarla: compositor.sh vuelve"; exit 1; }
 	[ "$(systemctl is-active $S)" = active ] || { echo "La interfaz no está abierta: no cambio nada"; exit 1; }
 	ldd ./libilos-compositor | grep "not found" && { echo "Faltan bibliotecas: no cambio nada"; exit 1; }
