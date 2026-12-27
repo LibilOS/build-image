@@ -86,5 +86,5 @@ Cosa(R + '/SIM/0', {MM+'.Sim': {'SimIdentifier': '0000000000000000000', 'Operato
 u = dbus.UInt32; modem.p[M].update({'SupportedModes': dbus.Array([dbus.Struct((u(a), u(b)), signature='uu') for a, b in ((16, 0), (24, 16), (24, 8), (28, 8), (28, 16), (28, 4))], signature='(uu)'), 'CurrentModes': dbus.Struct((u(28), u(16)), signature='uu'), 'Bearers': dbus.Array([R + '/Bearer/1', R + '/Bearer/2'], signature='o')})
 for i, (a, d) in enumerate((('ims', '10.0.0.2'), ('internet.ensayo', '10.20.30.40')), 1): Cosa(R + '/Bearer/%d' % i, {MM+'.Bearer': {'Connected': True, 'Interface': 'x%d' % i, 'Properties': dbus.Dictionary({'apn': a}, signature='sv'), 'Ip4Config': dbus.Dictionary({'address': d}, signature='sv')}})
 if 'dos' in sys.argv: Cosa(R + '/SIM/1', {MM+'.Sim': {'SimIdentifier': '1', 'OperatorName': 'Segunda', 'Imsi': '001020000000000', 'Active': False}}); modem.p[M]['SimSlots'] = dbus.Array([R + '/SIM/0', R + '/SIM/1'], signature='o')
-if 'error' in sys.argv: modem.p[M]['PrimarySimSlot'] = u(2)
+if 'error' in sys.argv: Cosa(R + '/SIM/9', dict(objetos[R + '/SIM/0'].p)); modem.p[M].update({'PrimarySimSlot': u(2), 'Sim': dbus.ObjectPath(R + '/SIM/9')})
 GLib.MainLoop().run()
