@@ -1,4 +1,4 @@
-cd "$(dirname "$0")"; C=$PWD; export ARCH=arm64 LLVM=1; cd ~/k73/linux; O=~/k73/out; mkdir -p $O
+cd "$(dirname "$0")"; C=$PWD; export ARCH=arm64 LLVM=1; cd ~/k73/linux; O=${KERNEL_OUT:-$HOME/k73/out}; mkdir -p $O
 cp "$C/config-7.3.11-libilos" $O/.config
 ./scripts/config --file $O/.config --set-str LOCALVERSION "-libilos" -d DEBUG_INFO_DWARF5 -d DEBUG_INFO_BTF -e DEBUG_INFO_NONE \
  -d DRM_PANEL_SAMSUNG_S6E3FC3 -d DRM_PANEL_TIANMA_NT36675 -m INPUT_AW8695 -m INPUT_DRV2624_HAPTICS -m BATTERY_QCOM_QG -m CHARGER_QCOM_SMB2 \

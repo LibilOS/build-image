@@ -1,6 +1,6 @@
 #!/bin/bash
 # En la VM: entorno de compilación sobre la misma raíz Debian del teléfono, sin modificarla.
-set -eu; R=~/raiz; O=~/obra; mkdir -p $O/{arriba,trabajo,raiz}
+set -eu; R=${RAIZ:-$HOME/raiz}; O=~/obra; mkdir -p $O/{arriba,trabajo,raiz}
 mountpoint -q $O/raiz || sudo mount -t overlay overlay -o lowerdir=$R,upperdir=$O/arriba,workdir=$O/trabajo $O/raiz
 for d in proc sys dev dev/shm dev/pts; do mountpoint -q $O/raiz/$d || sudo mount --bind /$d $O/raiz/$d; done
 sudo mkdir -p $O/raiz/trabajo; mountpoint -q $O/raiz/trabajo || sudo mount --bind /trabajo $O/raiz/trabajo

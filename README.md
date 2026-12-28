@@ -7,10 +7,21 @@ Todo se ejecuta en la máquina virtual Linux, salvo `telefono/`.
 | `entorno.sh` | Prepara la raíz Debian donde se compila |
 | `paquete.sh REPOSITORIO` | Compila, prueba y deja el `.deb` en `salida/` |
 | `reunir.sh NOMBRE PAQUETES` | Arma una carpeta que se instala sin Internet y la prueba |
-| `kernel/` | Configuración y compilación de Linux |
-| `imagen/` | Crea la raíz Debian completa y la ensambla |
-| `telefono/` | Instaladores que corren en el teléfono |
+| `kernel/` | Configurar, compilar (`compilar.sh`) y empaquetar Linux (`empaquetar.sh`) |
+| `imagen/` | Imagen limpia: `construir.sh` crea la raíz, `particiones.sh` las dos imágenes y `emular.sh` las arranca |
+| `telefono/` | Instaladores que corren en el teléfono. `instalar-limpio.sh` y `primera-clave.sh` corren en la Mac |
 
-**Estado:** `paquete.sh` y `reunir.sh` están probados. Los guiones de `imagen/` y `kernel/` se adaptaron a esta estructura y **no se han vuelto a ejecutar**.
+## Imagen limpia
+
+```
+export KERNEL_OUT=~/k73/imagen
+bash kernel/configurar.sh && bash kernel/compilar.sh && bash kernel/empaquetar.sh 2
+bash paquete.sh device/xiaomi/miatoll
+FIRMWARE=... SENSORES=... LLAVE_PUB=... bash imagen/construir.sh
+GESTOR=~/imagen/BOOTAA64.EFI bash imagen/particiones.sh ../../salida/limpia
+LLAVE=... REVISA=imagen/revisar.sh bash imagen/emular.sh ../../salida/limpia
+```
+
+Con `LLAVE_PUB` la imagen es **de desarrollo**: abre SSH por USB con esa llave. No se publica. El firmware se extrae del propio teléfono y tampoco se publica.
 
 Nunca se guardan aquí firmware, llaves, imágenes ni paquetes compilados. Licencia: GPL-3.0-or-later.
