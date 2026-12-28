@@ -3,7 +3,7 @@
 import sys,struct; sys.path.insert(0,__file__.rsplit('/',1)[0])
 from tuned import T
 f=lambda d:struct.unpack(f'<{len(d)//4}f',d[:len(d)//4*4])
-D,S=sys.argv[1:3]; gw=(sys.argv[3:]+['ofilm'])[0]
+D,S=sys.argv[1:3]; gw=(sys.argv[3:]+['sunny'])[0]
 CT=[2300,2856,4000,5000,6500,7500]
 def lente(t,quiere):
     # Tablas de 17x13 por luz, con hueco cada 222; se elige la de luz normal con temperaturas, o la única
@@ -35,6 +35,16 @@ def ccms(t):
     for i in range(0,len(v)-17,18):
         lo,hi=v[i],v[i+2]; lo=max(lo,2000); hi=min(hi,7500); r.append((round((lo+hi)/2),v[i+4:i+13]))
     return r
+def bloque(t,m): # lo primero de ese módulo, que es lo de uso normal: del primer 'drc' al siguiente
+    l=sorted(x for x in t.e if x[1].startswith('mod_'+m)); q=[i for i,x in enumerate(l) if 'drc' in x[1]]+[len(l)]; return l[q[0]:q[1]]
+def tono(t):
+    # Curva de tonos y refuerzo de croma para luz de interior (la segunda zona)
+    c=f(t.d([x for x in bloque(t,'gamma15') if 'channel' in x[1]][1])); k=c.index(max(c[:259])); c=[c[max(0,k-256+i)] if k-256+i>=0 else 0 for i in range(257)]
+    z=[x for x in bloque(t,'cv12') if 'cct' in x[1]][1]; v=f(t.d(z)); r=[]
+    for i in range(0,len(v)-31,32):
+        ap,am,bp,bm,cp,cm,dp,dm=v[i+12:i+28:2]; r.append((round((max(v[i],2000)+min(v[i+2],7500))/2),2*ap,2*am,2*cp,2*cm))
+    return c,r
+cab=[]
 for s,arch in (('s5kgw1',gw+'_s5kgw1'),('ov8856','ofilm_ov8856'),('s5k5e9','ofilm_s5k5e9'),('ov16a1q','ofilm_ov16a1q')):
     t=T(f'{D}/{arch}.bin'); v=f(t.d([x for x in t.e if x[1]=='refPtV1'][0]))[12:52:2]; p=list(zip(v[::2],v[1::2]))
     tl=p[6] if p[6][0]>p[4][0] else p[5]
@@ -48,5 +58,14 @@ for s,arch in (('s5kgw1',gw+'_s5kgw1'),('ov8856','ofilm_ov8856'),('s5k5e9','ofil
     for lo,hi,r,g,b in l:
         c=5000 if len(l)==1 else round((max(lo,2000)+min(hi,7000))/2); q=tabla(r,g,b); print(s,'lente',c,'esquina',[x[0] for x in q],'centro',[x[8*17+8] for x in q],'máx',[max(x) for x in q])
         o+=[f'        - ct: {c}']+[f'          {n}: [ {", ".join(map(str,x))} ]' for n,x in zip('rgb',q)]
+    c,cr=tono(t); cab.append(f'    {{"{s}", {{{", ".join(str(round(x)) for x in c)}}}, {{'+', '.join('{%d, %.2ff, %.2ff, %.2ff, %.2ff}'%x for x in cr)+'}},')
     o+=['  - Adjust:','  - Agc:','...']; open(f'{S}/{s}.yaml','w').write('\n'.join(o)+'\n')
     print(s,{k:(round(a,3),round(b,3)) for k,(a,b) in ref.items()},[(c,[round(a,2) for a in m],round(sum(m[:3]),2)) for c,m in ccms(t)])
+# Lo que libcamera no sabe aplicar lo aplica la app (nativo/tono.h)
+open(f'{S}/tono-datos.h','w').write('''// Generado por ajustes-color.py con la calibración de fábrica: curva de tonos (0 a 1023, entrada lineal en 256 pasos)
+// y fuerza del croma por temperatura (azul, amarillo, rojo, verde; 1 es neutro).
+#pragma once
+#include <vector>
+struct DatosTono { const char *sensor; short curva[257]; struct Croma { int ct; float azul, amarillo, rojo, verde; }; std::vector<Croma> croma; };
+inline const std::vector<DatosTono> TONOS = {
+'''+'\n'.join(cab)+'\n};\n')
