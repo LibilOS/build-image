@@ -27,7 +27,7 @@ sudo find "$R/usr/lib/firmware" "$R/usr/share/qcom" -name .DS_Store -delete
 # Sin apagar el equipo por el porcentaje hasta validar el medidor con un día de uso
 sudo sed -i 's/^AllowRiskyCriticalPowerAction=.*/AllowRiskyCriticalPowerAction=true/; s/^CriticalPowerAction=.*/CriticalPowerAction=Ignore/' "$R/etc/UPower/UPower.conf"
 echo libilos | sudo tee "$R/etc/hostname" >/dev/null; printf '127.0.0.1 localhost\n127.0.1.1 libilos\n::1 localhost\n' | sudo tee "$R/etc/hosts" >/dev/null
-printf 'es_MX.UTF-8 UTF-8\nen_US.UTF-8 UTF-8\n' | sudo tee "$R/etc/locale.gen" >/dev/null
+printf '%s.UTF-8 UTF-8\n' es_MX es_AR es_CO es_ES es_US en_US | sudo tee "$R/etc/locale.gen" >/dev/null
 printf '[zram0]\nzram-size = ram / 2\ncompression-algorithm = zstd\n' | sudo tee "$R/etc/systemd/zram-generator.conf" >/dev/null
 for d in proc sys dev; do sudo mount --bind /$d "$R/$d"; done; trap 'for d in dev sys proc; do sudo umount "$R/$d"; done' EXIT
 sudo chroot "$R" /bin/bash -eu <<'X'

@@ -9,4 +9,5 @@ echo "administrador sin contraseña: $(sudo -n true 2>&1 | head -1)"; sudo -n -l
 for s in libilos-clave libilos-hora libilos-datos libilos-cortafuegos libilos-direcciones libilos-nfc libilos-sensores libilos-sesion libilos-gps.socket libilos-despertador 81voltd ModemManager NetworkManager bluetooth hexagonrpcd rmtfs tqftpserv; do echo "  $s $(systemctl is-enabled $s 2>&1) $(systemctl is-active $s)"; done
 systemctl --user list-unit-files --state=enabled --no-legend --plain | awk '{print $1}' | tr '\n' ' '; echo
 systemctl --user --failed --no-legend --plain
+echo "idiomas: $(locale -a | grep utf8 | tr "\n" " ")"; dpkg-query -W libilos-settings libilos-shell
 echo "errores del registro:"; journalctl -b -p err --no-pager -o cat 2>/dev/null | sort | uniq -c | sort -rn | head -15
