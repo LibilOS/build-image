@@ -1,6 +1,6 @@
 #!/bin/bash
 # En la máquina virtual: compila rápido, sin empaquetar, para ensayar. Uso: compilar.sh [prueba] kit|apps/clock…
-set -u; O=$HOME/obra/raiz; P=/trabajo/libilos; t=build; [ "$1" = prueba ] && { t=test; shift; }
+set -u; O=${OBRA:-$HOME/obra}/raiz; P=${LIBILOS_CHROOT_WORK:-/trabajo/libilos}; t=build; [ "${1:-}" = prueba ] && { t=test; shift; }
 C="env LANG=C.UTF-8 CARGO_HOME=/obra/cargo CARGO_TARGET_DIR=/obra/objetivo CARGO_NET_OFFLINE=${CARGO_NET_OFFLINE:-true}"
 for r in "$@"; do
 	if [ "$r" = kit ]; then
