@@ -1,5 +1,5 @@
 // Prueba de captura de LibilOS: enlaza sensor -> csiphy -> csid -> vfe, toma unos cuadros y mide el último.
-// Uso: fotocam SENSOR CSIPHY [salida.bmp] [ganancia] [ancho alto]
+// Uso: fotocam SENSOR CSIPHY [salida.bmp] [ganancia] [ancho alto]   Con CRUDO=archivo guarda el cuadro sin procesar; EXPO=líneas fija la exposición.
 #include <errno.h>
 #include <fcntl.h>
 #include <glob.h>
@@ -98,6 +98,7 @@ int main(int c, char **v) {
 	}
 	printf("sensor %ux%u %x\n", W, H, f->code);
 	if (c > 4) { struct v4l2_control k = { V4L2_CID_ANALOGUE_GAIN, atoi(v[4]) }; if (pide(fs, VIDIOC_S_CTRL, &k)) perror("ganancia"); }
+	if (getenv("EXPO")) { struct v4l2_control k = { V4L2_CID_EXPOSURE, atoi(getenv("EXPO")) }; if (pide(fs, VIDIOC_S_CTRL, &k)) perror("exposición"); }
 	formato(fp, 0, f, "csiphy"); formato(fc, 0, f, "csid"); formato(fv, 0, f, "vfe");
 	struct v4l2_format vf = { .type = V4L2_BUF_TYPE_VIDEO_CAPTURE_MPLANE };
 	vf.fmt.pix_mp.width = W; vf.fmt.pix_mp.height = H; vf.fmt.pix_mp.pixelformat = px; vf.fmt.pix_mp.field = V4L2_FIELD_NONE; vf.fmt.pix_mp.num_planes = 1;
@@ -131,6 +132,7 @@ int main(int c, char **v) {
 	if (pide(fd, VIDIOC_STREAMOFF, &ty)) perror("FALLO parar");
 	printf("cuadros %d de %d", ok, CUADROS); if (ok > 1 && t1 > t0) printf(", %.1f por segundo", (ok - 1) * 1e6 / (t1 - t0)); puts("");
 	if (!cp) return 1;
+	if (getenv("CRUDO")) { FILE *o = fopen(getenv("CRUDO"), "wb"); if (!o) muere("crudo"); fprintf(o, "%u %u %u %d %d\n", W, H, paso, rx, ry); fwrite(cp, 1, (size_t)paso * H, o); fclose(o); }
 #define P(x, y) (cp[(size_t)(y) * paso + (x) / 4 * 5 + (x) % 4])
 	uint32_t h[256] = { 0 }; uint64_t s = 0, n = 0, dif = 0;
 	for (uint32_t y = 0; y < H; y++) for (uint32_t x = 0; x < W; x++) { uint8_t q = P(x, y); h[q]++; s += q; n++; if (x > 1) dif += abs(q - P(x - 2, y)); }
