@@ -99,6 +99,9 @@ int main(int c, char **v) {
 	printf("sensor %ux%u %x\n", W, H, f->code);
 	if (c > 4) { struct v4l2_control k = { V4L2_CID_ANALOGUE_GAIN, atoi(v[4]) }; if (pide(fs, VIDIOC_S_CTRL, &k)) perror("ganancia"); }
 	if (getenv("EXPO")) { struct v4l2_control k = { V4L2_CID_EXPOSURE, atoi(getenv("EXPO")) }; if (pide(fs, VIDIOC_S_CTRL, &k)) perror("exposición"); }
+	int64_t pr = 0; struct v4l2_ext_control xe = { .id = V4L2_CID_PIXEL_RATE }; struct v4l2_ext_controls xs = { .count = 1, .controls = &xe }; if (!pide(fs, VIDIOC_G_EXT_CTRLS, &xs)) pr = xe.value64;
+	struct v4l2_control ke = { V4L2_CID_EXPOSURE, 0 }, kg = { V4L2_CID_ANALOGUE_GAIN, 0 }, kh = { V4L2_CID_HBLANK, 0 }; pide(fs, VIDIOC_G_CTRL, &ke); pide(fs, VIDIOC_G_CTRL, &kg); pide(fs, VIDIOC_G_CTRL, &kh);
+	if (pr > 0) printf("puesto %d lineas de %.3f us, ganancia %d\n", ke.value, (W + kh.value) * 1e6 / pr, kg.value);
 	formato(fp, 0, f, "csiphy"); formato(fc, 0, f, "csid"); formato(fv, 0, f, "vfe");
 	struct v4l2_format vf = { .type = V4L2_BUF_TYPE_VIDEO_CAPTURE_MPLANE };
 	vf.fmt.pix_mp.width = W; vf.fmt.pix_mp.height = H; vf.fmt.pix_mp.pixelformat = px; vf.fmt.pix_mp.field = V4L2_FIELD_NONE; vf.fmt.pix_mp.num_planes = 1;
