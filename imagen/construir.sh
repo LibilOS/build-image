@@ -15,6 +15,8 @@ P=$P,network-manager,wpasupplicant,iw,wireless-regdb,modemmanager,bluez,rfkill,d
 P=$P,pipewire,pipewire-pulse,pipewire-alsa,wireplumber,alsa-utils,alsa-ucm-conf,upower,polkitd,iio-sensor-proxy,evtest,python3-minimal
 P=$P,libgl1-mesa-dri,mesa-vulkan-drivers,libegl1,libgles2${DEVICE_PACKAGES:+,$DEVICE_PACKAGES}${EXTRAS:+,$EXTRAS}
 [ -z "${LLAVE_PUB:-}" ] || P=$P,libilos-desarrollo
+# La cámara necesita libcamera 0.8, que en Debian estable solo está en backports; apt no la elige sin pedirla
+P=$P,libcamera-ipa/$DEVICE_SUITE-backports
 # El firmware del equipo manda sobre el genérico: Debian no instala los que se repiten, tampoco al actualizar.
 EXC=()
 if [ -n "${FIRMWARE:-}" ]; then
