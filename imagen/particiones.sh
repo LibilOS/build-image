@@ -1,6 +1,8 @@
 #!/bin/bash
 # Convierte la raíz de construir.sh en las imágenes del dispositivo activo (DEVICE=vendor/model).
 # Uso: DEVICE=xiaomi/miatoll GESTOR=BOOTAA64.EFI particiones.sh CARPETA-DE-SALIDA
+# Con DATOS=userdata el sistema va solo en su partición (super) y los datos de la persona, cifrados, en la de ese nombre:
+# sale además datos.img, la marca que autoriza al primer encendido a cifrarla.
 set -euo pipefail
 # shellcheck source=../dispositivo.sh
 source "$(dirname "$0")/../dispositivo.sh"
@@ -27,10 +29,11 @@ entrada() {
 	{
 		printf 'title %s\nsort-key %s\nlinux /%s/vmlinuz\ninitrd /%s/initrd\n' "$2" "$3" "$BDIR" "$BDIR"
 		[ -z "$DTB" ] || printf 'devicetree /%s/%s\n' "$BDIR" "$DTB"
-		printf 'options %s libilos.disco=UUID=%s%s\n' "$DEVICE_BOOT_CMDLINE" "$U" "$4"
+		printf 'options %s libilos.disco=UUID=%s%s\n' "$DEVICE_BOOT_CMDLINE" "$U" "${DATOS:+ libilos.datos=PARTLABEL=$DATOS}$4"
 	} > "$E/loader/entries/$1.conf"
 }
 entrada libilos "LibilOS" a-libilos ""; entrada libilos-sin-interfaz "LibilOS sin interfaz (reparar por USB)" z-libilos " systemd.unit=multi-user.target"
 MTOOLS_SKIP_CHECK=1 mcopy -s -i "$A" "$E"/* ::/; /usr/sbin/fsck.vfat -n "$A" >/dev/null || { echo "La imagen de arranque tiene errores"; exit 1; }
-cp "$A" "$D/arranque.img"; img2simg "$T/sistema.img" "$D/sistema.img" "$BS"; cp "$R/usr/share/libilos-imagen.txt" "$D/contenido.txt"
-(cd "$D"; sha256sum arranque.img sistema.img contenido.txt > SHA256SUMS; ls -lh; cat SHA256SUMS); echo IMAGENES-LISTAS
+cp "$A" "$D/arranque.img"; if [ -n "${DATOS:-}" ]; then printf 'LIBILOS-DATOS-NUEVO\n' > "$D/datos.img"; truncate -s 32M "$D/datos.img"; fi # 32 MB: cubre las dos cabeceras de un cifrado anterior y todas sus claves
+img2simg "$T/sistema.img" "$D/sistema.img" "$BS"; cp "$R/usr/share/libilos-imagen.txt" "$D/contenido.txt"
+(cd "$D"; sha256sum arranque.img sistema.img ${DATOS:+datos.img} contenido.txt > SHA256SUMS; ls -lh; cat SHA256SUMS); [ "$M" -lt "${MAXIMO_MB:-999999}" ] || { echo "El sistema no cabe: $M MB"; exit 1; }; echo IMAGENES-LISTAS

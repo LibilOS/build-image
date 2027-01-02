@@ -16,6 +16,8 @@ cp "$CFG" "$O/.config"
 	-e EROFS_FS -e EROFS_FS_XATTR -e EROFS_FS_POSIX_ACL -e EROFS_FS_SECURITY \
 	-e EROFS_FS_BACKED_BY_FILE -e EROFS_FS_ZIP -e EROFS_FS_ZIP_LZMA -e EROFS_FS_ZIP_DEFLATE -e EROFS_FS_ZIP_ZSTD \
 	-e SQUASHFS_ZSTD
+# Pantalla, táctil y teclado del emulador (imagen/emular.sh): módulos que en el teléfono no se cargan.
+./scripts/config --file "$O/.config" -m DRM_VIRTIO_GPU -e DRM_VIRTIO_GPU_KMS -m VIRTIO_INPUT
 make -s O="$O" olddefconfig 2>&1 | tail -5
 grep -c =m "$O/.config"
 if [ -n "${DEVICE_KERNEL_DTB:-}" ]; then
